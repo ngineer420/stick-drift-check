@@ -1,0 +1,28 @@
+# Runs the tests and the generator checks. Houston merges a pull request only when these pass.
+name: Checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The sitemap check reads the date of each file from the git history.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: node test/history-core.test.mjs
+      - run: node test/pages.test.mjs
+      - run: python3 tools/sync_nav.py --check
+      - run: python3 tools/build_sitemap.py --check
