@@ -24,6 +24,7 @@ jobs:
           python-version: "3.12"
       - run: node test/history-core.test.mjs
       - run: node test/copy-core.test.mjs
+      - run: node test/copy.test.mjs
       - run: node test/pages.test.mjs
       - run: python3 tools/sync_nav.py --check
       - run: python3 tools/build_sitemap.py --check

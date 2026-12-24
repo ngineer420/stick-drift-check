@@ -6,11 +6,14 @@ import { verdict } from "./history-core.js";
 
 // The model name inside a raw Gamepad id. Chrome adds "(STANDARD GAMEPAD Vendor: 045e
 // Product: 02ea)" or "(XInput STANDARD GAMEPAD)" after it, Firefox puts "045e-02ea-" in
-// front, and Safari writes the name alone. Firefox does not pad the hex on every system.
+// front, without padding the hex on every system. Safari writes that form too, or
+// "Name Extended Gamepad". Its other ending, a plain " Gamepad", stays: a product can have
+// that word in its name, and the id does not say which browser wrote it.
 export function controllerName(id) {
   return String(id || "")
     .replace(/\s*\((?:XInput\s+)?(?:STANDARD GAMEPAD\s*)?(?:Vendor:[^)]*)?\)/gi, "")
     .replace(/^\s*[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i, "")
+    .replace(/(^|\s)Extended Gamepad\s*$/i, "")
     .replace(/\s+/g, " ")
     .trim() || "Unknown controller";
 }

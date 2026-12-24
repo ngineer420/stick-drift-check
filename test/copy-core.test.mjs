@@ -67,13 +67,15 @@ test("the controller name loses what each browser adds to it", () => {
     ["045e-02ea-Xbox Wireless Controller", "Xbox Wireless Controller"],
     ["79-6-Generic   USB  Joystick ", "Generic USB Joystick"],
     ["057e-2007-Joy-Con (R)", "Joy-Con (R)"],
+    ["DualSense Wireless Controller Extended Gamepad", "DualSense Wireless Controller"],
     ["DualSense Wireless Controller", "DualSense Wireless Controller"],
+    ["Generic Gamepad", "Generic Gamepad"],
   ];
   for (const [id, name] of cases) assert.equal(controllerName(id), name, id);
 });
 
 test("a controller with no usable name is called unknown", () => {
-  for (const id of ["", "   ", null, undefined, "(STANDARD GAMEPAD Vendor: 0000 Product: 0000)", "045e-02ea-"]) {
+  for (const id of ["", "   ", null, undefined, "(STANDARD GAMEPAD Vendor: 0000 Product: 0000)", "045e-02ea-", " Extended Gamepad"]) {
     assert.equal(controllerName(id), "Unknown controller", String(id));
   }
   assert.match(textFor([{ label: "Stick", magnitude: 0.01 }], { pad: "" }), /^Controller: Unknown controller {2}$/m);
