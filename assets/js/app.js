@@ -15,8 +15,9 @@
    from pad.id and offers the sideways/vertical orientation toggle.
 
    A finished drift check goes out as an "sdc:drift" window event, and a null
-   detail says that no result is on screen. history.js listens on the drift
-   pages, and it sends a result to sch3ma only when the visitor presses Save. */
+   detail says that no result is on screen. Two modules listen on the drift
+   pages: copy.js puts a result on the clipboard, and history.js sends one to
+   sch3ma only when the visitor presses Save. */
 (function () {
   "use strict";
 
@@ -299,8 +300,8 @@
      neither is conclusive — a wrong console banner is worse than no banner.
 
      This is deliberately a second, separate reader from signatureFor() below.
-     That one is a UI cache key (index|mapping|buttons|axes) and never looks at
-     pad.id, which is exactly why it cannot be reused here. */
+     That one is a UI cache key. It holds pad.id only to notice that the pad
+     changed, and it never reads a console out of it. */
   const CONSOLES = [
     {
       key: "ps5", name: "DualSense", article: "a", href: "/ps5-controller-test/",
@@ -498,8 +499,11 @@
   }
 
   /* ---------- dynamic UI build ---------- */
+  // pad.id is in the key because a different pad can take over the same index
+  // with the same shape between two frames, for example in a background tab.
+  // Without it the old pad's name and verdict would stay on screen.
   function signatureFor(pad) {
-    return pad.index + "|" + pad.mapping + "|" + pad.buttons.length + "|" + pad.axes.length;
+    return pad.index + "|" + pad.mapping + "|" + pad.buttons.length + "|" + pad.axes.length + "|" + pad.id;
   }
 
   function buildUI(pad) {
@@ -679,13 +683,19 @@
     speak(driftVerdict());
   }
 
-  // Tell history.js what it may offer to save. The detail is null whenever no
-  // finished result is on screen, so a result from before a reset, a re-run or
-  // an orientation flip can never be saved.
+  // Tell copy.js and history.js what they may offer to copy or save. The detail
+  // is null whenever no finished result is on screen, so a result from before a
+  // reset, a re-run or an orientation flip can never be copied or saved.
+  // `sticks` lists the sticks this pad has, under the names on the cards, with a
+  // null magnitude for one that gave no valid reading.
   function announceDrift(pad) {
     const detail = pad && (drift.left || drift.right) ? {
       left: drift.left,
       right: drift.right,
+      sticks: stickPlan.map((e) => ({
+        label: stickHeading(e.name, stickPlan.length === 1),
+        magnitude: drift[e.name] ? drift[e.name].magnitude : null
+      })),
       deadzone,
       threshold: DRIFT_THRESHOLD,
       pad: pad.id,
@@ -713,8 +723,11 @@
     return "Drift check complete. " + parts.join(" ");
   }
 
+  // Null for an invalid reading. NaN > DRIFT_THRESHOLD is false, so a NaN that
+  // got through would read as a PASS.
   function magnitudeResult(x, y) {
-    return { x, y, magnitude: Math.hypot(x, y) };
+    const magnitude = Math.hypot(x, y);
+    return Number.isFinite(magnitude) ? { x, y, magnitude } : null;
   }
 
   function renderDriftResult(name) {

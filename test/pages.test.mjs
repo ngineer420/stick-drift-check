@@ -15,6 +15,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKIP = new Set(["assets", "tools", "test", "node_modules"]);
 const MOUNT = '<div class="panel history" id="drift-history" hidden></div>';
 const MODULE = '<script type="module" src="/assets/js/history.js"></script>';
+const APP = /<script src="\/assets\/js\/app\.js\?v=\w+"><\/script>/;
+const COPY_MOUNT = '<div class="copy-result" id="copy-result" hidden></div>';
+const COPY_MODULE = /<script type="module" src="\/assets\/js\/copy\.js\?v=\w+"><\/script>/g;
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), "utf8");
@@ -52,7 +55,8 @@ test("every drift page mounts the history inside the tester, after the stick car
     const mount = html.indexOf(MOUNT);
     const end = html.indexOf("</section>", tester);
     assert.ok(tester < sticks && sticks < mount && mount < end, page + ": mount position");
-    assert.ok(html.indexOf(MODULE) > html.indexOf('<script src="/assets/js/app.js"></script>'), page + ": module after app.js");
+    const app = html.search(APP);
+    assert.ok(app !== -1 && html.indexOf(MODULE) > app, page + ": module after app.js");
   }
 });
 
@@ -61,6 +65,48 @@ test("no other page loads the history", () => {
     if (driftPages.includes(page)) continue;
     assert.equal(read(page).includes("/assets/js/history.js"), false, page);
   }
+});
+
+test("every drift page mounts Copy result between the stick cards and the history", () => {
+  for (const page of driftPages) {
+    const html = read(page);
+    assert.equal(count(html, COPY_MOUNT), 1, page + ": mount");
+    assert.equal((html.match(COPY_MODULE) || []).length, 1, page + ": module");
+    const mount = html.indexOf(COPY_MOUNT);
+    assert.ok(html.indexOf('<div class="sticks">') < mount && mount < html.indexOf(MOUNT), page + ": mount position");
+    assert.ok(html.search(COPY_MODULE) > html.search(APP), page + ": module after app.js");
+    // The copied text links to this address.
+    assert.match(html, /<link rel="canonical" href="https:\/\/stickdriftcheck\.com\/[a-z0-9-]+\/">/, page + ": canonical");
+  }
+});
+
+test("no other page loads Copy result", () => {
+  for (const page of pages) {
+    if (driftPages.includes(page)) continue;
+    assert.equal(/copy\.js|copy-result/.test(read(page)), false, page);
+  }
+});
+
+test("Copy result sends nothing over the network", () => {
+  for (const file of ["assets/js/copy.js", "assets/js/copy-core.js"]) {
+    assert.doesNotMatch(read(file), /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|sch3ma\.js/, file);
+  }
+});
+
+test("a versioned asset has one version, on every page that loads it", () => {
+  let last = "";
+  for (const asset of ["css/styles.css", "js/app.js", "js/copy.js"]) {
+    const found = new Set();
+    for (const page of pages) {
+      for (const [, query] of read(page).matchAll(new RegExp('"/assets/' + asset.replace(".", "\\.") + '([^"]*)"', "g"))) {
+        found.add(query);
+      }
+    }
+    assert.equal(found.size, 1, asset + ": " + [...found].join(", "));
+    last = [...found][0];
+    assert.match(last, /^\?v=\w+$/, asset);
+  }
+  assert.ok(read("assets/js/copy.js").includes('from "./copy-core.js' + last + '"'), "copy.js imports copy-core.js with its own version");
 });
 
 test("every /x/index.html matches its /x.html twin byte for byte", () => {

@@ -833,6 +833,27 @@ body > .footer-peers { border-top: 1px solid var(--border-soft); margin-top: 40p
 .erabbit-mark { display: block; width: 10px; margin: 0 0 0 auto; line-height: 0; cursor: default; }
 .erabbit-mark img { display: block; width: 10px; height: 10px; }
 
+/* ---------- copy result ---------- */
+/* copy.js fills #copy-result on the drift pages and shows it with a verdict.
+   The text box appears only when the browser blocks the clipboard. */
+.copy-result {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 24px;
+}
+.copy-status { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 13.5px; color: var(--text); }
+.copy-text {
+  flex: 1 1 100%; width: 100%; min-width: 0;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  color: var(--text);
+  font: inherit; font-size: 13px;
+  resize: vertical;
+}
+.copy-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 /* ---------- drift history ---------- */
 /* history.js fills #drift-history on the drift pages, and only once the sch3ma
    project in assets/js/sch3ma.js is set. Until then the panel stays hidden and
